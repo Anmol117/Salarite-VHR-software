@@ -88,10 +88,12 @@ def create_task(
 
     Validates: Requirements 2.1, 2.2, 2.4
     """
-    # Verify the assignee exists
-    assignee = db.query(User).filter(User.id == body.assigned_to).first()
+    if current_user.role != "employer":
+        raise HTTPException(status_code=403, detail="Only employers can assign tasks")
+
+    assignee = db.query(User).filter(User.id == body.assigned_to, User.role == "hr").first()
     if assignee is None:
-        raise HTTPException(status_code=422, detail="assigned_to user not found")
+        raise HTTPException(status_code=422, detail="assigned_to must be an existing HR user")
 
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     task = Task(

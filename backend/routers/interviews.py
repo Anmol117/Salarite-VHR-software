@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import Interview, User
+from models import Interview, Task, User
 from schemas import InterviewCreate, InterviewResponse, InterviewUpdate
 
 router = APIRouter()
@@ -60,6 +60,11 @@ def create_interview(
 
     Validates: Requirements 5.1, 5.2, 5.3, 5.4
     """
+    if current_user.role != "hr":
+        raise HTTPException(status_code=403, detail="Only Virtual HR can schedule interviews")
+    if body.task_id is not None and db.get(Task, body.task_id) is None:
+        raise HTTPException(status_code=422, detail="task_id does not exist")
+
     interview = Interview(
         task_id=body.task_id,
         candidate_name=body.candidate_name,

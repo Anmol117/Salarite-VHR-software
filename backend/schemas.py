@@ -1,7 +1,16 @@
-from datetime import datetime
-from typing import Literal, Optional
+from datetime import datetime, timezone
+from typing import Annotated, Literal, Optional
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, PlainSerializer, field_validator
+
+
+def _to_utc_z(d: datetime) -> str:
+    """Naive datetimes in the DB are UTC. Emit them with a Z so browsers parse them correctly."""
+    d = d.replace(tzinfo=timezone.utc) if d.tzinfo is None else d.astimezone(timezone.utc)
+    return d.isoformat().replace("+00:00", "Z")
+
+
+UTCDateTime = Annotated[datetime, PlainSerializer(_to_utc_z, return_type=str, when_used="json")]
 
 
 # ---------------------------------------------------------------------------
@@ -22,7 +31,7 @@ class UserResponse(BaseModel):
 # ---------------------------------------------------------------------------
 
 class TaskCreate(BaseModel):
-    title: str
+    title: str = Field(min_length=1, max_length=120)
     description: Optional[str] = None
     assigned_to: int
 
@@ -44,8 +53,8 @@ class TaskResponse(BaseModel):
     assigned_to: int
     status: str
     progress_note: Optional[str] = None
-    created_at: datetime
-    updated_at: datetime
+    created_at: UTCDateTime
+    updated_at: UTCDateTime
     assigned_to_name: Optional[str] = None
 
     model_config = {"from_attributes": True}
@@ -60,8 +69,8 @@ VALID_MODES = {"voice", "video", "chat"}
 
 class InterviewCreate(BaseModel):
     task_id: Optional[int] = None
-    candidate_name: str
-    candidate_email: str
+    candidate_name: str = Field(min_length=1, max_length=100)
+    candidate_email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     mode: str
     scheduled_at: datetime
 
@@ -86,7 +95,7 @@ class InterviewResponse(BaseModel):
     candidate_name: str
     candidate_email: str
     mode: str
-    scheduled_at: datetime
+    scheduled_at: UTCDateTime
     status: str
     created_by: int
 
