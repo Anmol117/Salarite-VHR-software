@@ -222,7 +222,12 @@ export default function HRDashboard() {
       const [t, iv] = await Promise.all([getTasks(), getInterviews()]);
       setTasks(t);
       setInterviews(iv);
-    } catch {
+    } catch (err) {
+      if (err.status === 401) {
+        localStorage.removeItem('user');
+        navigate('/');
+        return;
+      }
       // Polling errors are swallowed silently — last data remains visible
     }
   }

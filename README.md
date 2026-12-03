@@ -60,15 +60,17 @@ Frontend runs at http://localhost:5173 (proxies API calls to :8000)
 
 ### Single-service (production build)
 
+**Build command:**
 ```bash
-cd frontend
-npm run build
-
-cd ../backend
-uvicorn main:app --host 0.0.0.0 --port 8000
+cd frontend && npm run build
 ```
 
-Then open http://localhost:8000
+**Start command:**
+```bash
+uvicorn main:app --host 0.0.0.0 --port $PORT
+```
+
+The start command uses the `$PORT` environment variable (defaults to 8000 locally if not set). Then open http://localhost:8000
 
 ## Running Tests
 
@@ -79,13 +81,46 @@ pytest tests/ -v
 
 ## Deployment (Render / Railway)
 
-1. Push to GitHub
-2. Create a new Web Service, set:
-   - **Build command**: `cd frontend && npm install && npm run build && cd ../backend && pip install -r requirements.txt`
-   - **Start command**: `cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT`
-3. The app seeds demo users on startup automatically.
+### Quick Deploy Steps
 
-> **Note**: SQLite resets on Render/Railway redeploy (ephemeral filesystem). For production use, migrate to PostgreSQL.
+1. Push your repository to GitHub
+2. Create a new Web Service on Render or Railway
+3. Configure the service with the following commands:
+
+**Build command:**
+```bash
+cd frontend && npm run build
+```
+*Note: The platform will automatically install dependencies before building*
+
+**Start command:**
+```bash
+uvicorn main:app --host 0.0.0.0 --port $PORT
+```
+
+4. The app will automatically seed demo users on startup (if they don't already exist)
+
+### Platform-Specific Notes
+
+**Render:**
+- Build command: `cd frontend && npm install && npm run build && cd ../backend && pip install -r requirements.txt`
+- Start command: `cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT`
+- Environment: Python 3.11+
+- Instance type: Free tier works fine for demo/testing
+
+**Railway:**
+- Build command: `cd frontend && npm install && npm run build && cd ../backend && pip install -r requirements.txt`
+- Start command: `cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT`
+- Root directory: `.` (project root)
+- Railway auto-detects Python and Node.js
+
+### Important Deployment Considerations
+
+> **SQLite Limitation**: Both Render and Railway use ephemeral filesystems — the SQLite database (`salarite.db`) will reset on every redeploy. For production use, migrate to PostgreSQL or another persistent database.
+
+> **Demo Users**: The app automatically seeds demo credentials on startup:
+> - Employer: `employer@demo.com` / `employer123`
+> - Virtual HR: `hr@demo.com` / `hr123`
 
 ## ATS Workflow
 

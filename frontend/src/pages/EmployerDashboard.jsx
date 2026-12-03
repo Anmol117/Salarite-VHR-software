@@ -73,6 +73,16 @@ const SECTION_TITLE_STYLE = {
   borderBottom: '1px solid #f3f4f6',
 };
 
+const ERROR_STYLE = {
+  backgroundColor: '#fef2f2',
+  border: '1px solid #fecaca',
+  borderRadius: '6px',
+  color: '#dc2626',
+  padding: '10px 14px',
+  marginBottom: '16px',
+  fontSize: '0.9em',
+};
+
 const TABLE_STYLE = {
   width: '100%',
   borderCollapse: 'collapse',
@@ -104,6 +114,8 @@ export default function EmployerDashboard() {
   const navigate = useNavigate();
   const [tasks, setTasks] = useState([]);
   const [interviews, setInterviews] = useState([]);
+  const [tasksError, setTasksError] = useState('');
+  const [interviewsError, setInterviewsError] = useState('');
 
   const user = (() => {
     try {
@@ -118,41 +130,81 @@ export default function EmployerDashboard() {
     navigate('/');
   }
 
-  async function fetchData() {
+  async function fetchTasks() {
     try {
-      const [fetchedTasks, fetchedInterviews] = await Promise.all([
-        getTasks(),
-        getInterviews(),
-      ]);
+      const fetchedTasks = await getTasks();
       setTasks(fetchedTasks);
-      setInterviews(fetchedInterviews);
+      setTasksError('');
     } catch (err) {
       if (err.status === 401) {
         localStorage.clear();
         navigate('/');
         return;
       }
-      // Polling errors (network down) are silently swallowed;
-      // last-fetched data remains visible.
+      // Only show error on the initial fetch; polling errors are swallowed silently
+      // so the last-fetched data remains visible without UI disruption.
+      setTasksError(err.message || 'Failed to load tasks.');
     }
   }
 
-  async function fetchTasksOnly() {
+  async function fetchInterviews() {
     try {
-      const fetchedTasks = await getTasks();
-      setTasks(fetchedTasks);
+      const fetchedInterviews = await getInterviews();
+      setInterviews(fetchedInterviews);
+      setInterviewsError('');
     } catch (err) {
       if (err.status === 401) {
         localStorage.clear();
         navigate('/');
+        return;
       }
-      // Silently swallow other errors.
+      setInterviewsError(err.message || 'Failed to load interviews.');
     }
   }
 
+  async function fetchData() {
+    await Promise.all([fetchTasks(), fetchInterviews()]);
+  }
+
+  async function fetchTasksOnPolling() {
+    try {
+      const fetchedTasks = await getTasks();
+      setTasks(fetchedTasks);
+      setTasksError('');
+    } catch (err) {
+      if (err.status === 401) {
+        localStorage.clear();
+        navigate('/');
+        return;
+      }
+      // Polling errors are silently swallowed; last-fetched data remains visible.
+    }
+  }
+
+  async function fetchInterviewsOnPolling() {
+    try {
+      const fetchedInterviews = await getInterviews();
+      setInterviews(fetchedInterviews);
+      setInterviewsError('');
+    } catch (err) {
+      if (err.status === 401) {
+        localStorage.clear();
+        navigate('/');
+        return;
+      }
+      // Polling errors are silently swallowed; last-fetched data remains visible.
+    }
+  }
+
+  async function pollData() {
+    await Promise.all([fetchTasksOnPolling(), fetchInterviewsOnPolling()]);
+  }
+
   useEffect(() => {
+    // Initial fetch — errors surfaced to the user
     fetchData();
-    const interval = setInterval(fetchData, 4000);
+    // Polling — errors silently swallowed per design spec
+    const interval = setInterval(pollData, 4000);
     return () => clearInterval(interval);
   }, []);
 
@@ -171,16 +223,18 @@ export default function EmployerDashboard() {
       <main style={CONTENT_STYLE}>
         <section style={SECTION_STYLE}>
           <h2 style={SECTION_TITLE_STYLE}>Create Task</h2>
-          <TaskForm onSuccess={fetchTasksOnly} />
+          <TaskForm onSuccess={fetchTasks} />
         </section>
 
         <section style={SECTION_STYLE}>
           <h2 style={SECTION_TITLE_STYLE}>Live Task Monitor</h2>
+          {tasksError && <p style={ERROR_STYLE}>{tasksError}</p>}
           <TaskList tasks={tasks} />
         </section>
 
         <section style={SECTION_STYLE}>
           <h2 style={SECTION_TITLE_STYLE}>Scheduled Interviews</h2>
+          {interviewsError && <p style={ERROR_STYLE}>{interviewsError}</p>}
           {interviews.length === 0 ? (
             <p style={{ color: '#6b7280', fontStyle: 'italic' }}>No interviews scheduled.</p>
           ) : (
