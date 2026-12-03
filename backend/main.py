@@ -109,11 +109,15 @@ def login(body: LoginBody, db: Session = Depends(get_db)) -> UserResponse:
 # Requirement 8.1, 8.2
 # ---------------------------------------------------------------------------
 
+if os.path.isdir(os.path.join(DIST_DIR, "assets")):
+    app.mount("/assets", StaticFiles(directory=os.path.join(DIST_DIR, "assets")), name="assets")
+
+
 @app.get("/{full_path:path}", include_in_schema=False)
 def spa_fallback(full_path: str):
     """
     Catch-all route for SPA fallback.
-    
+
     Serves the React SPA index.html for all non-API, non-static paths.
     This route is registered after all API routes so it never intercepts
     /login, /tasks, /interviews, or /users/hr.
@@ -122,5 +126,3 @@ def spa_fallback(full_path: str):
     if not os.path.isfile(INDEX_HTML):
         raise HTTPException(status_code=404, detail="Frontend not built. Run: cd frontend && npm run build")
     return FileResponse(INDEX_HTML)
-
-
