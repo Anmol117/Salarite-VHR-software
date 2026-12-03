@@ -3,7 +3,7 @@
 A mini Virtual HR + ATS dashboard for employer task assignment, HR task tracking, and interview scheduling.
 
 ## Live Demo
-*(Deploy to Render/Railway and add link here)*
+https://salarite-vhr-z6ix.onrender.com
 
 ## Demo Credentials
 
