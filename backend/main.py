@@ -124,7 +124,3 @@ def spa_fallback(full_path: str):
     return FileResponse(INDEX_HTML)
 
 
-# Mount StaticFiles at "/" to serve the entire dist directory
-# This is registered AFTER the catch-all route so API routes take precedence
-if os.path.isdir(DIST_DIR):
-    app.mount("/", StaticFiles(directory=DIST_DIR, html=True), name="static")
