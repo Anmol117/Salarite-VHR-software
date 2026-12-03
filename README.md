@@ -81,8 +81,8 @@ pytest tests/ -v
 
 1. Push to GitHub
 2. Create a new Web Service, set:
-   - **Build command**: `cd frontend && npm install && npm run build`
-   - **Start command**: `cd backend && pip install -r requirements.txt && uvicorn main:app --host 0.0.0.0 --port $PORT`
+   - **Build command**: `cd frontend && npm install && npm run build && cd ../backend && pip install -r requirements.txt`
+   - **Start command**: `cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT`
 3. The app seeds demo users on startup automatically.
 
 > **Note**: SQLite resets on Render/Railway redeploy (ephemeral filesystem). For production use, migrate to PostgreSQL.

@@ -10,35 +10,12 @@ Routes:
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from auth import get_current_user
 from database import get_db
 from models import Interview, Task, User
 from schemas import InterviewCreate, InterviewResponse, InterviewUpdate
 
 router = APIRouter()
-
-
-# ---------------------------------------------------------------------------
-# Auth helper
-# ---------------------------------------------------------------------------
-
-def _get_current_user(
-    x_user_id: int = Depends(lambda: None),  # placeholder — overridden below
-    db: Session = Depends(get_db),
-) -> User:
-    raise NotImplementedError  # replaced by explicit Header usage in each route
-
-
-from fastapi import Header
-
-
-def _require_user(
-    x_user_id: int = Header(..., alias="X-User-Id"),
-    db: Session = Depends(get_db),
-) -> User:
-    user = db.query(User).filter(User.id == x_user_id).first()
-    if user is None:
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-    return user
 
 
 # ---------------------------------------------------------------------------
@@ -48,7 +25,7 @@ def _require_user(
 @router.post("/interviews", response_model=InterviewResponse, status_code=201)
 def create_interview(
     body: InterviewCreate,
-    current_user: User = Depends(_require_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> InterviewResponse:
     """
@@ -86,7 +63,7 @@ def create_interview(
 
 @router.get("/interviews", response_model=list[InterviewResponse])
 def list_interviews(
-    current_user: User = Depends(_require_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[InterviewResponse]:
     """
@@ -106,7 +83,7 @@ def list_interviews(
 def update_interview(
     interview_id: int,
     body: InterviewUpdate,
-    current_user: User = Depends(_require_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> InterviewResponse:
     """

@@ -11,7 +11,7 @@ import os
 import sys
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -79,24 +79,6 @@ app.include_router(interviews_router)
 
 
 # ---------------------------------------------------------------------------
-# Auth helpers
-# ---------------------------------------------------------------------------
-
-def get_current_user(
-    x_user_id: int = Header(..., alias="X-User-Id"),
-    db: Session = Depends(get_db),
-) -> User:
-    """
-    Dependency that resolves the authenticated user from the X-User-Id header.
-    Raises HTTP 401 if the user is not found.
-    """
-    user = db.query(User).filter(User.id == x_user_id).first()
-    if user is None:
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-    return user
-
-
-# ---------------------------------------------------------------------------
 # Login endpoint
 # ---------------------------------------------------------------------------
 
@@ -122,20 +104,17 @@ def login(body: LoginBody, db: Session = Depends(get_db)) -> UserResponse:
 
 
 # ---------------------------------------------------------------------------
-# Catch-all SPA route — MUST be registered before StaticFiles mount
-# Returns index.html for every non-API path so client-side routing works.
-# Requirement 8.2
+# Static file serving for React frontend
+# Mount StaticFiles at "/" for ../frontend/dist — serves index.html and assets
+# Requirement 8.1, 8.2
 # ---------------------------------------------------------------------------
-
-if os.path.isdir(os.path.join(DIST_DIR, "assets")):
-    app.mount("/assets", StaticFiles(directory=os.path.join(DIST_DIR, "assets")), name="assets")
-
 
 @app.get("/{full_path:path}", include_in_schema=False)
 def spa_fallback(full_path: str):
     """
-    Serve the React SPA index.html for all non-API routes.
-
+    Catch-all route for SPA fallback.
+    
+    Serves the React SPA index.html for all non-API, non-static paths.
     This route is registered after all API routes so it never intercepts
     /login, /tasks, /interviews, or /users/hr.
     If the frontend dist/ has not been built yet, return 404.
@@ -143,3 +122,9 @@ def spa_fallback(full_path: str):
     if not os.path.isfile(INDEX_HTML):
         raise HTTPException(status_code=404, detail="Frontend not built. Run: cd frontend && npm run build")
     return FileResponse(INDEX_HTML)
+
+
+# Mount StaticFiles at "/" to serve the entire dist directory
+# This is registered AFTER the catch-all route so API routes take precedence
+if os.path.isdir(DIST_DIR):
+    app.mount("/", StaticFiles(directory=DIST_DIR, html=True), name="static")

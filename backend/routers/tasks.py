@@ -10,28 +10,15 @@ Routes:
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from auth import get_current_user
 from database import get_db
 from models import Task, User
 from schemas import TaskCreate, TaskResponse, TaskUpdate, UserResponse
 
 router = APIRouter()
-
-
-# ---------------------------------------------------------------------------
-# Auth helper (local, mirroring main.py — will be consolidated in Task 15)
-# ---------------------------------------------------------------------------
-
-def _get_current_user(
-    x_user_id: int = Header(..., alias="X-User-Id"),
-    db: Session = Depends(get_db),
-) -> User:
-    user = db.query(User).filter(User.id == x_user_id).first()
-    if user is None:
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-    return user
 
 
 # ---------------------------------------------------------------------------
@@ -76,7 +63,7 @@ def list_hr_users(db: Session = Depends(get_db)) -> list[UserResponse]:
 @router.post("/tasks", response_model=TaskResponse, status_code=201)
 def create_task(
     body: TaskCreate,
-    current_user: User = Depends(_get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> TaskResponse:
     """
@@ -117,7 +104,7 @@ def create_task(
 
 @router.get("/tasks", response_model=list[TaskResponse])
 def list_tasks(
-    current_user: User = Depends(_get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[TaskResponse]:
     """
@@ -143,7 +130,7 @@ def list_tasks(
 def update_task(
     task_id: int,
     body: TaskUpdate,
-    current_user: User = Depends(_get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> TaskResponse:
     """

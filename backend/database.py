@@ -9,7 +9,6 @@ engine = create_engine(
 )
 
 
-
 @event.listens_for(engine, "connect")
 def _enable_sqlite_fks(dbapi_connection, _record):
     dbapi_connection.execute("PRAGMA foreign_keys=ON")
